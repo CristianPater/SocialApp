@@ -1,0 +1,7 @@
+org.example
+org.example.exceptions
+org.example.models
+org.example.repository
+org.example.service
+org.example.service.validator
+org.example.UI
