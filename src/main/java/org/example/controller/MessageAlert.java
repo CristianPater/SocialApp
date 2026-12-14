@@ -1,0 +1,28 @@
+package org.example.controller;
+
+import javafx.scene.control.Alert;
+import javafx.stage.Stage;
+
+public class MessageAlert {
+
+    public static void showMessage(Stage owner, Alert.AlertType type,
+                                   String header, String text) {
+        Alert message = new Alert(type);
+        if (owner != null) {
+            message.initOwner(owner);
+        }
+        message.setHeaderText(header);
+        message.setContentText(text);
+        message.showAndWait();
+    }
+
+    public static void showErrorMessage(Stage owner, String text) {
+        Alert message = new Alert(Alert.AlertType.ERROR);
+        if (owner != null) {
+            message.initOwner(owner);
+        }
+        message.setTitle("Error");
+        message.setContentText(text);
+        message.showAndWait();
+    }
+}

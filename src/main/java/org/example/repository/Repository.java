@@ -2,9 +2,31 @@ package org.example.repository;
 
 import org.example.models.Entity;
 
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Optional;
+import java.util.function.Predicate;
 
 public interface Repository<ID, E extends Entity<ID>> {
+
+
+    default Optional<E> update(E entity) {
+        throw new UnsupportedOperationException("update is not supported by this repository");
+    }
+
+    default List<E> findPage(int page, int size) {
+        List<E> all = new ArrayList<>();
+        for (E e : findAll()) all.add(e);
+        int from = Math.min(page * size, all.size());
+        int to = Math.min(from + size, all.size());
+        return all.subList(from, to);
+    }
+
+    default long count() {
+        long n = 0;
+        for (E ignored : findAll()) n++;
+        return n;
+    }
 
     /**
      * Finds the entity with the given id.
@@ -22,6 +44,23 @@ public interface Repository<ID, E extends Entity<ID>> {
      * @return all entities, never null
      */
     Iterable<E> findAll();
+
+    /**
+     * Returns all entities that satisfy the given filter.
+     *
+     * @param filter the condition an entity must satisfy
+     * @return the matching entities, never null
+     * @throws IllegalArgumentException if filter is null
+     */
+    default List<E> findAll(Predicate<E> filter) {
+        if (filter == null)
+            throw new IllegalArgumentException("filter must not be null");
+        List<E> result = new ArrayList<>();
+        for (E entity : findAll())
+            if (filter.test(entity))
+                result.add(entity);
+        return result;
+    }
 
     /**
      * Saves a new entity.

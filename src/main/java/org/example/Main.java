@@ -2,6 +2,7 @@ package org.example;
 
 import org.example.UI.ConsoleUI;
 import org.example.exceptions.SocialNetworkException;
+import org.example.exceptions.ValidationException;
 import org.example.models.Friendship;
 import org.example.models.User;
 import org.example.repository.*;
@@ -16,7 +17,12 @@ import org.example.service.validator.Validator;
 public class Main {
     public static void main(String[] args) {
         try {
-            Validator<User> userValidator = new UserValidator();
+            Validator<User> startsWithUppercase = user -> {
+                if (!Character.isUpperCase(user.getName().charAt(0)))
+                    throw new ValidationException("Name must start with an uppercase letter.");
+            };
+
+            Validator<User> userValidator = new UserValidator().andThen(startsWithUppercase);
             Validator<Friendship> friendshipValidator = new FriendshipValidator();
 
             RepositoryFactory factory = new RepositoryFactory(new RepositoryConfig());
@@ -37,7 +43,9 @@ public class Main {
 
             new ConsoleUI(userService, friendshipService, communityService).run();
         } catch (SocialNetworkException e) {
-            System.out.println("Startup failed: " + e.getMessage());
-        }
+        System.out.println("Startup failed: " + e.getMessage());
+        if (e.getCause() != null)
+            System.out.println("Cause: " + e.getCause().getMessage());
+    }
     }
 }
