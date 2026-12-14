@@ -4,14 +4,17 @@ import org.example.exceptions.ServiceException;
 import org.example.misc.FriendPair;
 import org.example.models.Friendship;
 import org.example.models.User;
+import org.example.observer.AbstractObservable;
+import org.example.observer.ChangeEvent;
 import org.example.repository.Repository;
 import org.example.service.validator.Validator;
 
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Optional;
 
-public class FriendshipService {
+public class FriendshipService extends AbstractObservable<ChangeEvent> {
 
     private final Repository<Integer, User> userRepo;
     private final Repository<Integer, Friendship> friendshipRepo;
@@ -33,6 +36,7 @@ public class FriendshipService {
         if (findFriendship(id1, id2).isPresent())
             throw new ServiceException(name1 + " and " + name2 + " are already friends");
         friendshipRepo.save(friendship);
+        notifyObservers(ChangeEvent.FRIENDSHIPS_CHANGED);
         return friendship;
     }
 
@@ -42,6 +46,7 @@ public class FriendshipService {
         Friendship f = findFriendship(id1, id2)
                 .orElseThrow(() -> new ServiceException(name1 + " and " + name2 + " are not friends"));
         friendshipRepo.delete(f.getId());
+        notifyObservers(ChangeEvent.FRIENDSHIPS_CHANGED);
         return f;
     }
 
@@ -78,5 +83,37 @@ public class FriendshipService {
         for (Friendship f : friendshipRepo.findAll())
             max = Math.max(max, f.getId());
         return max + 1;
+    }
+
+    public List<User> getFriendsPage(int userId, int page, int size) {
+        if (page < 0 || size <= 0)
+            throw new IllegalArgumentException("page must be >= 0 and size > 0");
+        List<User> friends = friendsOf(userId);
+        int from = Math.min(page * size, friends.size());
+        int to = Math.min(from + size, friends.size());
+        return friends.subList(from, to);
+    }
+
+    public int getFriendsTotalPages(int userId, int size) {
+        if (size <= 0)
+            throw new IllegalArgumentException("size must be > 0");
+        return Math.max(1, (friendsOf(userId).size() + size - 1) / size);
+    }
+
+    private List<User> friendsOf(int userId) {
+        List<User> friends = new ArrayList<>();
+        for (Friendship f : friendshipRepo.findAll()) {
+            int otherId;
+            if (f.getUserId1() == userId) otherId = f.getUserId2();
+            else if (f.getUserId2() == userId) otherId = f.getUserId1();
+            else continue;
+            userRepo.findOne(otherId).ifPresent(friends::add);   // skip dangling friendships
+        }
+        friends.sort(Comparator.comparing(User::getName, String.CASE_INSENSITIVE_ORDER));
+        return friends;
+    }
+
+    public boolean areFriends(int id1, int id2) {
+        return findFriendship(id1, id2).isPresent();
     }
 }

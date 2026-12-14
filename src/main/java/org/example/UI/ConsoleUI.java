@@ -42,6 +42,9 @@ public class ConsoleUI {
                     case "6" -> listFriendships();
                     case "7" -> countCommunities();
                     case "8" -> mostSociableCommunity();
+                    case "9"  -> printUsers(userService.searchByName(readLine("Name contains: ")));
+                    case "10" -> printUsers(userService.usersWithoutFriends());
+                    case "11" -> printUsers(userService.searchByNameWithFriends(readLine("Name contains: ")));
                     case "0" -> running = false;
                     default -> System.out.println("Invalid option.");
                 }
@@ -123,6 +126,15 @@ public class ConsoleUI {
         System.out.println("Most sociable community:");
         for (String name : community)
             System.out.println("  " + name);
+    }
+
+    private void printUsers(List<User> users) {
+        if (users.isEmpty()) {
+            System.out.println("No users found.");
+            return;
+        }
+        for (User u : users)
+            System.out.println(u.getName());
     }
 
     private void countCommunities() {
